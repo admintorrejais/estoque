@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Estoque</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F7F6F3;--surface:#FFFFFF;--border:#E5E3DC;--border2:#D0CEC5;
+  --text:#1A1915;--text2:#6B6960;--text3:#9B9A94;
+  --green:#1D9E75;--green-bg:#E1F5EE;--green-dark:#0F6E56;
+  --blue:#185FA5;--blue-bg:#E6F1FB;
+  --amber:#854F0B;--amber-bg:#FAEEDA;
+  --red:#A32D2D;--red-bg:#FCEBEB;
+  --radius:8px;--radius-lg:12px;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh}
+
+/* LOGIN */
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg)}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:2.5rem;width:380px;max-width:95vw}
+.login-logo{text-align:center;margin-bottom:2rem}
+.login-logo .icon{font-size:2.5rem;margin-bottom:.5rem}
+.login-logo h1{font-size:20px;font-weight:600;color:var(--text)}
+.login-logo p{font-size:13px;color:var(--text2);margin-top:4px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:9px 12px;border:1px solid var(--border2);border-radius:var(--radius);font-size:14px;background:var(--surface);color:var(--text);outline:none;transition:border .15s;font-family:inherit}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--green)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 18px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:var(--surface);color:var(--text);transition:all .15s;font-family:inherit;white-space:nowrap}
+.btn:hover{background:var(--bg)}
+.btn.primary{background:var(--green);color:#fff;border-color:var(--green)}
+.btn.primary:hover{background:var(--green-dark)}
+.btn.danger{background:var(--red-bg);color:var(--red);border-color:#F7C1C1}
+.btn.sm{padding:5px 12px;font-size:12px}
+.btn.w100{width:100%}
+.login-error{color:var(--red);font-size:13px;text-align:center;margin-top:8px;display:none}
+
+/* APP */
+#app{display:none;flex-direction:column;height:100vh}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.25rem;display:flex;align-items:center;gap:10px;height:54px;flex-shrink:0}
+.topbar-brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.topbar-brand .icon{color:var(--green);font-size:22px}
+.topbar-nav{display:flex;gap:2px;margin:0 auto}
+.nav-btn{background:none;border:none;padding:7px 13px;border-radius:var(--radius);font-size:13px;cursor:pointer;color:var(--text2);font-family:inherit;display:flex;align-items:center;gap:6px;transition:all .15s}
+.nav-btn:hover{background:var(--bg);color:var(--text)}
+.nav-btn.active{background:var(--bg);color:var(--text);font-weight:600}
+.nav-btn.highlight{color:var(--green);font-weight:600}
+.user-info{display:flex;align-items:center;gap:8px;font-size:13px}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:var(--green-bg);color:var(--green-dark);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.badge-alert{background:var(--red);color:#fff;font-size:10px;padding:1px 6px;border-radius:20px;font-weight:700}
+
+.layout{display:flex;flex:1;overflow:hidden}
+.sidebar{width:210px;background:var(--surface);border-right:1px solid var(--border);padding:12px 8px;flex-shrink:0;overflow-y:auto}
+.sidebar-label{font-size:10px;color:var(--text3);font-weight:700;padding:8px 8px 4px;text-transform:uppercase;letter-spacing:.6px}
+.sb-btn{width:100%;text-align:left;background:none;border:none;padding:8px 10px;border-radius:var(--radius);font-size:13px;cursor:pointer;color:var(--text2);font-family:inherit;display:flex;align-items:center;gap:8px;transition:all .15s}
+.sb-btn:hover{background:var(--bg);color:var(--text)}
+.sb-btn.active{background:var(--bg);color:var(--text);font-weight:600}
+.sb-count{margin-left:auto;background:var(--bg);color:var(--text3);font-size:11px;padding:1px 7px;border-radius:20px}
+
+.content{flex:1;overflow-y:auto;padding:1.5rem}
+.page{display:none}.page.active{display:block}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:1.25rem;flex-wrap:wrap}
+.toolbar h2{font-size:17px;font-weight:600;flex:1}
+input[type="search"]{padding:8px 12px;border:1px solid var(--border2);border-radius:var(--radius);font-size:13px;background:var(--surface);color:var(--text);outline:none;width:220px;font-family:inherit}
+input[type="search"]:focus{border-color:var(--green)}
+
+/* TABLES */
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead{background:var(--bg)}
+th{padding:10px 14px;text-align:left;font-weight:600;font-size:11px;color:var(--text2);border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#FAFAF8}
+.empty-state{text-align:center;padding:3rem;color:var(--text3);font-size:14px}
+
+/* PILLS */
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px}
+.pill.cozinha{background:var(--green-bg);color:var(--green-dark)}
+.pill.pousada{background:var(--blue-bg);color:var(--blue)}
+.pill.manutencao{background:var(--amber-bg);color:var(--amber)}
+.pill.lavanderia{background:#F3E8FF;color:#7C3AED}
+.pill.ok{background:#EAF3DE;color:#3B6D11}
+.pill.baixo{background:var(--amber-bg);color:var(--amber)}
+.pill.vencido{background:var(--red-bg);color:var(--red)}
+.pill.pendente{background:var(--amber-bg);color:var(--amber)}
+.pill.aprovado{background:var(--blue-bg);color:var(--blue)}
+.pill.separando{background:#F3E8FF;color:#7C3AED}
+.pill.entregue{background:var(--green-bg);color:var(--green-dark)}
+.pill.recusado{background:var(--red-bg);color:var(--red)}
+
+/* CARDS */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:1.5rem}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem}
+.stat-card .val{font-size:26px;font-weight:700;line-height:1.1}
+.stat-card .lbl{font-size:12px;color:var(--text2);margin-top:4px}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);width:560px;max-width:96vw;max-height:92vh;overflow-y:auto;padding:1.75rem}
+.modal h3{font-size:16px;font-weight:700;margin-bottom:1.25rem;display:flex;align-items:center;gap:8px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-row.full{grid-template-columns:1fr}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border)}
+
+/* ALERT */
+.alert{padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.alert.warn{background:var(--amber-bg);color:var(--amber);border:1px solid #FAC775}
+.alert.success{background:var(--green-bg);color:var(--green-dark);border:1px solid #9FE1CB}
+.alert.info{background:var(--blue-bg);color:var(--blue);border:1px solid #B5D4F4}
+
+/* ROLES */
+.role-badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600;background:var(--bg);color:var(--text2)}
+
+/* HISTORICO */
+.hist-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin-bottom:8px;font-size:13px;display:flex;align-items:flex-start;gap:10px}
+.hist-icon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
+
+/* REQ FORM */
+.req-table td input,.req-table td select{width:100%;padding:5px 8px;font-size:12px;border:1px solid var(--border2);border-radius:5px;background:var(--surface);color:var(--text);font-family:inherit}
+
+/* USERS PAGE */
+.user-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem;display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.u-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}
+
+
+
+/* NOTIFICAÇÕES */
+#notif-bell{position:relative;cursor:pointer;background:none;border:none;font-size:20px;padding:4px 8px;border-radius:var(--radius)}
+#notif-bell:hover{background:var(--bg)}
+#notif-count{position:absolute;top:0;right:0;background:var(--red);color:#fff;font-size:9px;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 3px}
+#notif-dropdown{display:none;position:absolute;top:54px;right:12px;width:340px;max-width:96vw;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:0 8px 24px rgba(0,0,0,.12);z-index:300;max-height:480px;overflow-y:auto}
+#notif-dropdown.open{display:block}
+.notif-header{padding:12px 16px;font-weight:700;font-size:13px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.notif-item{padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s;display:flex;gap:10px;align-items:flex-start}
+.notif-item:hover{background:var(--bg)}
+.notif-item.unread{background:#FFFBF0}
+.notif-item:last-child{border-bottom:none}
+.notif-icon{font-size:20px;flex-shrink:0;margin-top:1px}
+.notif-body{flex:1}
+.notif-title{font-size:13px;font-weight:600;line-height:1.3}
+.notif-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.notif-unread-dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;margin-top:5px}
+.notif-empty{padding:2rem;text-align:center;color:var(--text3);font-size:13px}
+/* Toast */
+#toast-container{position:fixed;top:70px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 16px;box-shadow:0 4px 16px rgba(0,0,0,.14);display:flex;gap:10px;align-items:flex-start;min-width:280px;max-width:340px;pointer-events:all;animation:slideIn .25s ease}
+.toast.hide{animation:slideOut .25s ease forwards}
+@keyframes slideIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes slideOut{from{transform:translateX(0);opacity:1}to{transform:translateX(120%);opacity:0}}
+.toast-icon{font-size:20px;flex-shrink:0}
+.toast-body .toast-title{font-size:13px;font-weight:700}
+.toast-body .toast-msg{font-size:12px;color:var(--text2);margin-top:2px}
+.toast-close{margin-left:auto;background:none;border:none;font-size:16px;cursor:pointer;color:var(--text3);flex-shrink:0;padding:0 2px}
+/* Notif action buttons in notification item */
+.notif-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+
+/* ROUPAS */
+.pill.aguardando{background:#FEF3C7;color:#92400E}
+.pill.coletado{background:#DBEAFE;color:#1E40AF}
+.pill.lavando{background:#F3E8FF;color:#6D28D9}
+.pill.limpo{background:#D1FAE5;color:#065F46}
+.pill.entregue_roupas{background:#E1F5EE;color:#0F6E56}
+.roupa-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:10px}
+.roupa-card-header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.cor-dot{width:14px;height:14px;border-radius:50%;border:2px solid rgba(0,0,0,.15);flex-shrink:0;display:inline-block}
+@media(max-width:700px){
+  .sidebar{display:none}.topbar-nav{display:none}.topbar-brand{font-size:13px}
+  .content{padding:.75rem}.form-row{grid-template-columns:1fr}
+  #mobile-nav{display:flex!important}.cards-grid{grid-template-columns:1fr 1fr}
+  #app{padding-bottom:70px}
+}
+#mobile-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);z-index:100;justify-content:space-around;padding:6px 0 10px}
+.mob-btn{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;color:var(--text2);font-size:10px;cursor:pointer;font-family:inherit;min-width:46px}
+.mob-btn.active{color:var(--green)}.mob-btn .ico{font-size:20px}
+
+/* PRINT HIDDEN */
+@media print{body{display:none}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="icon">🏪</div>
+      <h1>Sistema de Estoque</h1>
+      <p>Controle de materiais e requisições</p>
+    </div>
+    <div class="form-group">
+      <label>Usuário</label>
+      <input type="text" id="login-user" placeholder="Digite seu usuário" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="form-group">
+      <label>Senha</label>
+      <input type="password" id="login-pass" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn primary w100" onclick="doLogin()" style="margin-top:4px">Entrar</button>
+    <div id="login-error" class="login-error">Usuário ou senha incorretos.</div>
+    <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);font-size:12px;color:var(--text3);text-align:center">
+      Logins: <strong>admin</strong>, <strong>chef</strong>, <strong>gov</strong>, <strong>estoque</strong>, <strong>gerente</strong>, <strong>lav</strong>, <strong>cam</strong>, <strong>coz</strong>, <strong>pad</strong>, <strong>ate</strong> — senha: <strong>1234</strong>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none;flex-direction:column;height:100vh">
+<div class="topbar">
+  <div class="topbar-brand"><span class="icon">🏪</span>Sistema de Estoque</div>
+  <div class="topbar-nav" id="topbar-nav"></div>
+  <div class="user-info">
+    <span id="badge-alert" class="badge-alert" style="display:none"></span>
+    <button id="notif-bell" onclick="toggleNotifDropdown()" title="Notificações">
+      🔔<span id="notif-count" style="display:none">0</span>
+    </button>
+    <div id="notif-dropdown">
+      <div class="notif-header">
+        <span>🔔 Notificações</span>
+        <button style="background:none;border:none;font-size:11px;color:var(--text2);cursor:pointer;font-family:inherit" onclick="marcarTodasLidas()">Marcar todas como lidas</button>
+      </div>
+      <div id="notif-list"></div>
+    </div>
+    <div class="user-avatar" id="user-avatar"></div>
+    <div>
+      <div style="font-size:13px;font-weight:600" id="user-name-top"></div>
+      <div style="font-size:11px;color:var(--text2)" id="user-role-top"></div>
+    </div>
+    <button class="btn sm" onclick="doLogout()" style="margin-left:8px">Sair</button>
+  </div>
+</div>
+<div id="mobile-nav"></div>
+<div class="layout">
+<div class="sidebar" id="sidebar"></div>
+<div class="content" id="main-content">
+  <div class="page active" id="page-dashboard"><div id="dash-content"></div></div>
+  <div class="page" id="page-estoque"><div id="estoque-content"></div></div>
+  <div class="page" id="page-pedidos"><div id="pedidos-content"></div></div>
+  <div class="page" id="page-requisicao"><div id="req-content"></div></div>
+  <div class="page" id="page-historico"><div id="hist-content"></div></div>
+  <div class="page" id="page-usuarios"><div id="usuarios-content"></div></div>
+  <div class="page" id="page-relatorio"><div id="rel-content"></div></div>
+  <div class="page" id="page-roupas"><div id="roupas-content"></div></div>
+</div>
+</div>
+</div>
+
+
+<div id="toast-container"></div>
+<!-- MODAL ROUPAS -->
+<div class="overlay" id="modal-roupas-overlay">
+<div class="modal">
+  <h3>👕 <span id="modal-roupas-title">Registrar roupas sujas</span></h3>
+  <div class="form-row">
+    <div class="form-group"><label>Pousada / Quarto</label>
+      <input type="text" id="fr-pousada" placeholder="Ex: Pousada A - Quarto 3">
+    </div>
+    <div class="form-group"><label>Tipo de roupa</label>
+      <select id="fr-tipo">
+        <option value="lencol">Lençol</option>
+        <option value="fronha">Fronha</option>
+        <option value="toalha_banho">Toalha de banho</option>
+        <option value="toalha_rosto">Toalha de rosto</option>
+        <option value="toalha_piscina">Toalha de piscina</option>
+        <option value="cobertor">Cobertor</option>
+        <option value="roupao">Roupão</option>
+        <option value="outro">Outro</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Quantidade</label>
+      <input type="number" id="fr-qtd" min="1" value="1">
+    </div>
+    <div class="form-group"><label>Cor / Identificação</label>
+      <select id="fr-cor">
+        <option value="branco">⚪ Branco</option>
+        <option value="bege">🟡 Bege</option>
+        <option value="azul">🔵 Azul</option>
+        <option value="rosa">🩷 Rosa</option>
+        <option value="cinza">⚫ Cinza</option>
+        <option value="colorido">🌈 Colorido / Misto</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-row full">
+    <div class="form-group"><label>Observações (manchas, urgência, etc.)</label>
+      <textarea id="fr-obs" rows="2" style="width:100%;resize:vertical" placeholder="Opcional..."></textarea>
+    </div>
+  </div>
+  <div id="fr-alert"></div>
+  <div class="modal-actions">
+    <button class="btn" onclick="closeModal('modal-roupas-overlay')">Cancelar</button>
+    <button class="btn primary" onclick="salvarRoupa()">📤 Registrar roupas</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAIS -->
+<div class="overlay" id="modal-item-overlay">
+<div class="modal">
+  <h3>📦 <span id="modal-item-title">Novo item</span></h3>
+  <div class="form-row">
+    <div class="form-group"><label>Nome do item</label><input type="text" id="fi-nome" placeholder="Ex: Farinha de trigo"></div>
+    <div class="form-group"><label>Setor</label>
+      <select id="fi-setor">
+        <option value="cozinha">Cozinha</option>
+        <option value="pousada">Pousada</option>
+        <option value="lavanderia">Lavanderia</option>
+        <option value="manutencao">Manutenção</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Quantidade</label><input type="number" id="fi-qtd" min="0" placeholder="0"></div>
+    <div class="form-group"><label>Estoque mínimo</label><input type="number" id="fi-min" min="0" placeholder="0"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Unidade</label>
+      <select id="fi-und"><option>un</option><option>kg</option><option>g</option><option>L</option><option>ml</option><option>cx</option><option>pc</option><option>m</option><option>rolo</option></select>
+    </div>
+    <div class="form-group"><label>Local no estoque</label><input type="text" id="fi-local" placeholder="Ex: Prateleira A2"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Data de entrada</label><input type="date" id="fi-entrada"></div>
+    <div class="form-group"><label>Data de validade</label><input type="date" id="fi-val"></div>
+  </div>
+  <div class="form-row full">
+    <div class="form-group"><label>Observação</label><input type="text" id="fi-obs" placeholder="Opcional"></div>
+  </div>
+  <div class="modal-actions">
+    <button class="btn" onclick="closeModal('modal-item-overlay')">Cancelar</button>
+    <button class="btn primary" onclick="saveItem()">💾 Salvar item</button>
+  </div>
+</div>
+</div>
+
+<div class="overlay" id="modal-pedido-overlay">
+<div class="modal">
+  <h3>📋 Detalhes da requisição</h3>
+  <div id="modal-pedido-body"></div>
+  <div class="modal-actions" id="modal-pedido-actions"></div>
+</div>
+</div>
+
+<div class="overlay" id="modal-user-overlay">
+<div class="modal">
+  <h3>👤 <span id="modal-user-title">Novo usuário</span></h3>
+  <div class="form-row">
+    <div class="form-group"><label>Nome completo</label><input type="text" id="fu-nome" placeholder="Nome do colaborador"></div>
+    <div class="form-group"><label>Usuário (login)</label><input type="text" id="fu-user" placeholder="usuario.login"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Senha</label><input type="password" id="fu-pass" placeholder="Mínimo 4 caracteres"></div>
+    <div class="form-group"><label>Cargo / Perfil</label>
+      <select id="fu-role">
+        <option value="gerente_admin">Gerente Administrativo</option>
+        <option value="gerente_op">Gerente Operacional</option>
+        <option value="chefe_cozinha">Chefe de Cozinha</option>
+        <option value="cozinheiro">Cozinheiro(a)</option>
+        <option value="atendente">Atendente</option>
+        <option value="padeiro">Padeiro(a)</option>
+        <option value="governanta">Governanta</option>
+        <option value="lavanderia">Lavanderia</option>
+        <option value="estoquista">Estoquista</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-row full">
+    <div class="form-group"><label>Setor principal</label>
+      <select id="fu-setor">
+        <option value="todos">Todos os setores</option>
+        <option value="cozinha">Cozinha</option>
+        <option value="pousada">Pousada</option>
+        <option value="lavanderia">Lavanderia</option>
+        <option value="manutencao">Manutenção</option>
+      </select>
+    </div>
+  </div>
+  <div id="fu-alert"></div>
+  <div class="modal-actions">
+    <button class="btn" onclick="closeModal('modal-user-overlay')">Cancelar</button>
+    <button class="btn primary" onclick="saveUser()">💾 Salvar usuário</button>
+  </div>
+</div>
+</div>
+
+<script>
+// ===================== DADOS =====================
+const ROLES = {
+  gerente_admin:  {label:'Gerente Administrativo', color:'#7C3AED', bg:'#F3E8FF',
+    pages:['dashboard','estoque','pedidos','historico','usuarios','relatorio'],
+    canEditStock:true, canApprove:true, canSeparate:true, canDeliver:true, canManageUsers:true},
+  gerente_op:     {label:'Gerente Operacional', color:'#185FA5', bg:'#E6F1FB',
+    pages:['dashboard','estoque','pedidos','historico','relatorio'],
+    canEditStock:true, canApprove:true, canSeparate:true, canDeliver:true, canManageUsers:false},
+  chefe_cozinha:  {label:'Chefe de Cozinha', color:'#1D9E75', bg:'#E1F5EE',
+    pages:['dashboard','pedidos','historico'],
+    canEditStock:false, canApprove:true, canSeparate:false, canDeliver:false, canManageUsers:false},
+  cozinheiro:     {label:'Cozinheiro(a)', color:'#0F7B6C', bg:'#CCFBF1',
+    pages:['dashboard','requisicao','historico'],
+    canEditStock:false, canApprove:false, canSeparate:false, canDeliver:false, canManageUsers:false},
+  atendente:      {label:'Atendente', color:'#0369A1', bg:'#E0F2FE',
+    pages:['dashboard','requisicao','historico'],
+    canEditStock:false, canApprove:false, canSeparate:false, canDeliver:false, canManageUsers:false},
+  padeiro:        {label:'Padeiro(a)', color:'#92400E', bg:'#FEF3C7',
+    pages:['dashboard','requisicao','historico'],
+    canEditStock:false, canApprove:false, canSeparate:false, canDeliver:false, canManageUsers:false},
+  governanta:     {label:'Governanta', color:'#854F0B', bg:'#FAEEDA',
+    pages:['dashboard','roupas','pedidos','historico'],
+    canEditStock:false, canApprove:true, canSeparate:false, canDeliver:false, canManageUsers:false},
+  camareira:      {label:'Camareira', color:'#BE185D', bg:'#FCE7F3',
+    pages:['dashboard','roupas','historico'],
+    canEditStock:false, canApprove:false, canSeparate:false, canDeliver:false, canManageUsers:false},
+  lavanderia:     {label:'Lavanderia', color:'#5B21B6', bg:'#EDE9FE',
+    pages:['dashboard','roupas','requisicao','pedidos','historico'],
+    canEditStock:false, canApprove:false, canSeparate:false, canDeliver:false, canManageUsers:false},
+  estoquista:     {label:'Estoquista', color:'#0F6E56', bg:'#D1FAE5',
+    pages:['dashboard','estoque','pedidos','historico','relatorio'],
+    canEditStock:true, canApprove:false, canSeparate:true, canDeliver:true, canManageUsers:false},
+};
+const PAGE_LABELS = {
+  dashboard:'Painel', estoque:'Estoque', pedidos:'Pedidos',
+  requisicao:'Nova Requisição', historico:'Histórico', usuarios:'Usuários', relatorio:'Relatório'
+};
+const PAGE_ICONS = {
+  dashboard:'📊', estoque:'📦', pedidos:'📋', requisicao:'➕',
+  historico:'🕓', usuarios:'👥', relatorio:'📄', roupas:'👕', notificacoes:'🔔'
+};
+
+let DB = { usuarios:[], estoque:[], pedidos:[], historico:[], roupas:[], notificacoes:[] };
+let currentUser = null;
+let editingItemId = null;
+let editingUserId = null;
+let viewingPedidoId = null;
+let sidebarSetor = 'todos';
+let sidebarStatus = '';
+let reqItems = [];
+
+// ===================== STORAGE =====================
+function save(){ try{ localStorage.setItem('estoqueDB', JSON.stringify(DB)); }catch(e){} }
+function load(){
+  try{
+    const d = localStorage.getItem('estoqueDB');
+    if(d){ DB = JSON.parse(d); }
+  }catch(e){}
+  if(!DB.roupas) DB.roupas=[];
+  if(!DB.notificacoes) DB.notificacoes=[];
+  if(!DB.usuarios || !DB.usuarios.length) seedDB();
+}
+
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function today(){ return new Date().toISOString().split('T')[0]; }
+function addDays(n){ const d=new Date(); d.setDate(d.getDate()+n); return d.toISOString().split('T')[0]; }
+function fmtDate(s){ if(!s) return '—'; const [y,m,d]=s.split('-'); return `${d}/${m}/${y}`; }
+function fmtDT(ts){ return new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}); }
+function initials(name){ return name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase(); }
+
+function seedDB(){
+  DB.usuarios = [
+    {id:uid(),nome:'Administrador',usuario:'admin',senha:'1234',role:'gerente_admin',setor:'todos',ativo:true},
+    {id:uid(),nome:'Carlos Chef',usuario:'chef',senha:'1234',role:'chefe_cozinha',setor:'cozinha',ativo:true},
+    {id:uid(),nome:'Ana Governanta',usuario:'gov',senha:'1234',role:'governanta',setor:'pousada',ativo:true},
+    {id:uid(),nome:'João Estoquista',usuario:'estoque',senha:'1234',role:'estoquista',setor:'todos',ativo:true},
+    {id:uid(),nome:'Paula Gerente',usuario:'gerente',senha:'1234',role:'gerente_op',setor:'todos',ativo:true},
+    {id:uid(),nome:'Maria Lavanderia',usuario:'lav',senha:'1234',role:'lavanderia',setor:'lavanderia',ativo:true},
+    {id:uid(),nome:'Joana Camareira',usuario:'cam',senha:'1234',role:'camareira',setor:'pousada',ativo:true},
+    {id:uid(),nome:'Roberto Cozinheiro',usuario:'coz',senha:'1234',role:'cozinheiro',setor:'cozinha',ativo:true},
+    {id:uid(),nome:'Fernanda Padeira',usuario:'pad',senha:'1234',role:'padeiro',setor:'cozinha',ativo:true},
+    {id:uid(),nome:'Lucas Atendente',usuario:'ate',senha:'1234',role:'atendente',setor:'cozinha',ativo:true},
+  ];
+  DB.estoque = [
+    {id:uid(),nome:'Farinha de trigo',setor:'cozinha',qtd:15,minimo:5,unidade:'kg',local:'Prateleira A1',entrada:addDays(-10),validade:addDays(90),obs:''},
+    {id:uid(),nome:'Açúcar refinado',setor:'cozinha',qtd:3,minimo:5,unidade:'kg',local:'Prateleira A1',entrada:addDays(-5),validade:addDays(180),obs:'Estoque baixo'},
+    {id:uid(),nome:'Óleo de soja',setor:'cozinha',qtd:8,minimo:3,unidade:'L',local:'Prateleira A2',entrada:addDays(-8),validade:addDays(60),obs:''},
+    {id:uid(),nome:'Leite integral',setor:'cozinha',qtd:4,minimo:10,unidade:'L',local:'Geladeira 1',entrada:addDays(-1),validade:addDays(4),obs:''},
+    {id:uid(),nome:'Detergente',setor:'pousada',qtd:20,minimo:10,unidade:'un',local:'Depósito B3',entrada:addDays(-3),validade:addDays(365),obs:''},
+    {id:uid(),nome:'Sabão em pó',setor:'pousada',qtd:4,minimo:8,unidade:'cx',local:'Depósito B3',entrada:addDays(-15),validade:addDays(300),obs:''},
+    {id:uid(),nome:'Papel higiênico',setor:'pousada',qtd:60,minimo:20,unidade:'rolo',local:'Depósito B1',entrada:addDays(-7),validade:'',obs:''},
+    {id:uid(),nome:'Sabão líquido',setor:'lavanderia',qtd:5,minimo:8,unidade:'L',local:'Lavanderia L1',entrada:addDays(-4),validade:addDays(200),obs:''},
+    {id:uid(),nome:'Amaciante',setor:'lavanderia',qtd:12,minimo:4,unidade:'L',local:'Lavanderia L2',entrada:addDays(-10),validade:addDays(180),obs:''},
+    {id:uid(),nome:'Lâmpada LED',setor:'manutencao',qtd:12,minimo:4,unidade:'un',local:'Almox. C1',entrada:addDays(-20),validade:'',obs:''},
+    {id:uid(),nome:'Parafuso M6',setor:'manutencao',qtd:200,minimo:50,unidade:'un',local:'Almox. C2',entrada:addDays(-30),validade:'',obs:''},
+    {id:uid(),nome:'Fita isolante',setor:'manutencao',qtd:3,minimo:5,unidade:'un',local:'Almox. C1',entrada:addDays(-25),validade:'',obs:''},
+  ];
+  DB.pedidos = [];
+  DB.historico = [];
+  save();
+}
+
+// ===================== STATUS =====================
+function itemStatus(item){
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  if(item.validade){ const v=new Date(item.validade); if(v<hoje) return 'vencido'; }
+  if(item.qtd <= item.minimo) return 'baixo';
+  return 'ok';
+}
+function statusLabel(s){ return {ok:'Normal',baixo:'Baixo',vencido:'Vencido'}[s]||s; }
+
+// ===================== LOGIN =====================
+function doLogin(){
+  const u = document.getElementById('login-user').value.trim();
+  const p = document.getElementById('login-pass').value;
+  const user = DB.usuarios.find(x=>x.usuario===u && x.senha===p && x.ativo);
+  if(!user){ document.getElementById('login-error').style.display='block'; return; }
+  document.getElementById('login-error').style.display='none';
+  currentUser = user;
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='flex';
+  buildUI();
+  showPage('dashboard');
+}
+function doLogout(){
+  currentUser=null;
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('login-user').value='';
+  document.getElementById('login-pass').value='';
+}
+
+// ===================== UI BUILDER =====================
+function buildUI(){
+  const role = ROLES[currentUser.role];
+  // avatar
+  document.getElementById('user-avatar').textContent = initials(currentUser.nome);
+  document.getElementById('user-avatar').style.background = role.bg;
+  document.getElementById('user-avatar').style.color = role.color;
+  document.getElementById('user-name-top').textContent = currentUser.nome;
+  document.getElementById('user-role-top').textContent = role.label;
+  // topbar nav
+  const nav = document.getElementById('topbar-nav');
+  nav.innerHTML = '';
+  role.pages.forEach(p=>{
+    const b = document.createElement('button');
+    b.className = 'nav-btn' + (p==='requisicao'?' highlight':'');
+    b.id = 'nav-'+p;
+    b.innerHTML = `${PAGE_ICONS[p]} ${PAGE_LABELS[p]}`;
+    b.onclick = ()=>showPage(p);
+    nav.appendChild(b);
+  });
+  buildSidebar();
+  buildMobileNav();
+  renderAll();
+  renderNotifBell();
+}
+
+function buildSidebar(){
+  const role = ROLES[currentUser.role];
+  const sb = document.getElementById('sidebar');
+  sb.innerHTML = '';
+  if(role.pages.includes('estoque') || role.pages.includes('dashboard')){
+    sb.innerHTML += `<div class="sidebar-label">Setores</div>
+      <button class="sb-btn active" id="sbf-todos" onclick="setSidebarFilter('setor','todos')">🗂 Todos <span class="sb-count" id="sc-todos">0</span></button>
+      <button class="sb-btn" id="sbf-cozinha" onclick="setSidebarFilter('setor','cozinha')">🍳 Cozinha <span class="sb-count" id="sc-cozinha">0</span></button>
+      <button class="sb-btn" id="sbf-pousada" onclick="setSidebarFilter('setor','pousada')">🛏 Pousada <span class="sb-count" id="sc-pousada">0</span></button>
+      <button class="sb-btn" id="sbf-lavanderia" onclick="setSidebarFilter('setor','lavanderia')">🫧 Lavanderia <span class="sb-count" id="sc-lavanderia">0</span></button>
+      <button class="sb-btn" id="sbf-manutencao" onclick="setSidebarFilter('setor','manutencao')">🔧 Manutenção <span class="sb-count" id="sc-manutencao">0</span></button>
+      <div class="sidebar-label" style="margin-top:8px">Alertas</div>
+      <button class="sb-btn" id="sbf-vencido" onclick="setSidebarFilter('status','vencido')">🔴 Vencidos <span class="sb-count" id="sc-vencido">0</span></button>
+      <button class="sb-btn" id="sbf-baixo" onclick="setSidebarFilter('status','baixo')">🟡 Estoque baixo <span class="sb-count" id="sc-baixo">0</span></button>`;
+  }
+  updateSidebarCounts();
+}
+
+function setSidebarFilter(type, val){
+  if(type==='setor'){ sidebarSetor=val; sidebarStatus=''; }
+  else { sidebarStatus=val; sidebarSetor='todos'; }
+  document.querySelectorAll('[id^="sbf-"]').forEach(b=>b.classList.remove('active'));
+  const el = document.getElementById('sbf-'+val);
+  if(el) el.classList.add('active');
+  showPage('estoque');
+}
+
+function updateSidebarCounts(){
+  const fn = (s,f) => { const el=document.getElementById(s); if(el) el.textContent=f; };
+  fn('sc-todos', DB.estoque.length);
+  ['cozinha','pousada','lavanderia','manutencao'].forEach(s=> fn('sc-'+s, DB.estoque.filter(i=>i.setor===s).length));
+  fn('sc-vencido', DB.estoque.filter(i=>itemStatus(i)==='vencido').length);
+  fn('sc-baixo', DB.estoque.filter(i=>itemStatus(i)==='baixo').length);
+  const alertas = DB.estoque.filter(i=>itemStatus(i)!=='ok').length;
+  const badge = document.getElementById('badge-alert');
+  if(alertas>0){ badge.textContent=alertas; badge.style.display='inline-block'; }
+  else badge.style.display='none';
+}
+
+function showPage(p){
+  const role = ROLES[currentUser.role];
+  if(!role.pages.includes(p)) return;
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.mob-btn').forEach(x=>x.classList.remove('active'));
+  const pg = document.getElementById('page-'+p);
+  if(pg) pg.classList.add('active');
+  const nb = document.getElementById('nav-'+p);
+  const mnb = document.getElementById('mobnav-'+p); if(mnb) mnb.classList.add('active');
+  if(nb) nb.classList.add('active');
+  renderPage(p);
+}
+
+function renderAll(){ ['dashboard','estoque','pedidos','requisicao','historico','usuarios','relatorio'].forEach(p=>renderPage(p)); }
+function renderPage(p){
+  switch(p){
+    case 'dashboard': renderDashboard(); break;
+    case 'estoque': renderEstoque(); break;
+    case 'pedidos': renderPedidos(); break;
+    case 'requisicao': renderRequisicao(); break;
+    case 'historico': renderHistorico(); break;
+    case 'usuarios': renderUsuarios(); break;
+    case 'relatorio': renderRelatorio(); break;
+    case 'roupas': renderRoupas(); break;
+  }
+  updateSidebarCounts();
+}
+
+// ===================== DASHBOARD =====================
+function renderDashboard(){
+  const venc = DB.estoque.filter(i=>itemStatus(i)==='vencido').length;
+  const baixo = DB.estoque.filter(i=>itemStatus(i)==='baixo').length;
+  const pend = DB.pedidos.filter(p=>p.status==='pendente').length;
+  const sep = DB.pedidos.filter(p=>p.status==='separando').length;
+  const roupasPend = DB.roupas.filter(r=>r.status==='aguardando'||r.status==='limpo').length;
+  const role = ROLES[currentUser.role];
+  document.getElementById('dash-content').innerHTML = `
+    <div class="toolbar"><h2>Painel geral</h2><span style="font-size:12px;color:var(--text3)">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})}</span></div>
+    <div class="alert info">👋 Bem-vindo(a), <strong>${currentUser.nome}</strong> — ${role.label}</div>
+    <div class="cards-grid">
+      <div class="stat-card"><div class="val">${DB.estoque.length}</div><div class="lbl">Itens no estoque</div></div>
+      <div class="stat-card"><div class="val" style="${pend>0?'color:var(--amber)':''}">${pend}</div><div class="lbl">Pedidos pendentes</div></div>
+      <div class="stat-card"><div class="val" style="${sep>0?'color:#7C3AED':''}">${sep}</div><div class="lbl">Em separação</div></div>
+      <div class="stat-card"><div class="val" style="${venc+baixo>0?'color:var(--red)':''}">${venc+baixo}</div><div class="lbl">Alertas de estoque</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--text2)">⚠️ Itens com atenção</div>
+        ${DB.estoque.filter(i=>itemStatus(i)!=='ok').slice(0,6).map(i=>`
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;margin-bottom:6px;display:flex;align-items:center;gap:8px;font-size:13px">
+            <span class="pill ${itemStatus(i)}">${statusLabel(itemStatus(i))}</span>
+            <span style="flex:1">${i.nome}</span>
+            <span style="color:var(--text3);font-size:12px">${i.qtd} ${i.unidade}</span>
+          </div>`).join('') || '<p style="color:var(--text3);font-size:13px;padding:8px">Nenhum alerta no momento ✅</p>'}
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--text2)">📋 Últimas requisições</div>
+        ${[...DB.pedidos].sort((a,b)=>b.ts-a.ts).slice(0,5).map(p=>`
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;margin-bottom:6px;display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer" onclick="abrirPedido('${p.id}')">
+            <span class="pill ${p.status}">${p.status}</span>
+            <span style="flex:1">${p.solicitante}</span>
+            <span class="pill ${p.setor}" style="font-size:10px">${p.setor}</span>
+          </div>`).join('') || '<p style="color:var(--text3);font-size:13px;padding:8px">Nenhum pedido ainda.</p>'}
+      </div>
+    </div>`;
+}
+
+// ===================== ESTOQUE =====================
+function renderEstoque(){
+  const role = ROLES[currentUser.role];
+  if(!role.pages.includes('estoque')){ document.getElementById('estoque-content').innerHTML=''; return; }
+  const busca = (document.getElementById('busca-estoque')||{}).value||'';
+  let lista = DB.estoque.filter(i=>{
+    if(sidebarSetor!=='todos' && i.setor!==sidebarSetor) return false;
+    if(sidebarStatus==='vencido' && itemStatus(i)!=='vencido') return false;
+    if(sidebarStatus==='baixo' && itemStatus(i)!=='baixo') return false;
+    if(busca && !i.nome.toLowerCase().includes(busca.toLowerCase())) return false;
+    return true;
+  });
+  const addBtn = role.canEditStock ? `<button class="btn primary" onclick="openItemModal()">➕ Novo item</button>` : '';
+  document.getElementById('estoque-content').innerHTML = `
+    <div class="toolbar">
+      <h2>Estoque de materiais</h2>
+      <input type="search" id="busca-estoque" placeholder="Buscar item..." oninput="renderEstoque()" value="${busca}">
+      ${addBtn}
+    </div>
+    ${lista.length ? `<div class="tbl-wrap"><table>
+      <thead><tr><th>Item</th><th>Setor</th><th>Qtd.</th><th>Mín.</th><th>Unidade</th><th>Local</th><th>Entrada</th><th>Validade</th><th>Status</th>${role.canEditStock?'<th></th>':''}</tr></thead>
+      <tbody>${lista.map(i=>`<tr>
+        <td><strong style="font-weight:600">${i.nome}</strong>${i.obs?`<br><span style="font-size:11px;color:var(--text3)">${i.obs}</span>`:''}</td>
+        <td><span class="pill ${i.setor}">${i.setor}</span></td>
+        <td><strong style="font-weight:600">${i.qtd}</strong></td>
+        <td style="color:var(--text3)">${i.minimo}</td>
+        <td style="color:var(--text3)">${i.unidade}</td>
+        <td style="font-size:12px;color:var(--text2)">${i.local||'—'}</td>
+        <td style="font-size:12px;color:var(--text3)">${fmtDate(i.entrada)}</td>
+        <td style="font-size:12px;color:var(--text3)">${fmtDate(i.validade)}</td>
+        <td><span class="pill ${itemStatus(i)}">${statusLabel(itemStatus(i))}</span></td>
+        ${role.canEditStock?`<td style="white-space:nowrap">
+          <button class="btn sm" onclick="openItemModal('${i.id}')">✏️</button>
+          <button class="btn sm danger" onclick="deleteItem('${i.id}')" style="margin-left:4px">🗑</button>
+        </td>`:''}
+      </tr>`).join('')}</tbody>
+    </table></div>` : `<div class="empty-state">📭 Nenhum item encontrado</div>`}`;
+}
+
+function openItemModal(id=null){
+  editingItemId=id;
+  document.getElementById('modal-item-title').textContent = id?'Editar item':'Novo item no estoque';
+  if(id){
+    const i=DB.estoque.find(x=>x.id===id); if(!i)return;
+    document.getElementById('fi-nome').value=i.nome;
+    document.getElementById('fi-setor').value=i.setor;
+    document.getElementById('fi-qtd').value=i.qtd;
+    document.getElementById('fi-min').value=i.minimo;
+    document.getElementById('fi-und').value=i.unidade;
+    document.getElementById('fi-local').value=i.local||'';
+    document.getElementById('fi-entrada').value=i.entrada||'';
+    document.getElementById('fi-val').value=i.validade||'';
+    document.getElementById('fi-obs').value=i.obs||'';
+  } else {
+    ['fi-nome','fi-local','fi-obs'].forEach(f=>document.getElementById(f).value='');
+    document.getElementById('fi-qtd').value='';
+    document.getElementById('fi-min').value='';
+    document.getElementById('fi-setor').value='cozinha';
+    document.getElementById('fi-und').value='un';
+    document.getElementById('fi-entrada').value=today();
+    document.getElementById('fi-val').value='';
+  }
+  openModal('modal-item-overlay');
+}
+
+function saveItem(){
+  const nome=document.getElementById('fi-nome').value.trim();
+  if(!nome){alert('Informe o nome do item.');return;}
+  const qtdAnt = editingItemId ? (DB.estoque.find(x=>x.id===editingItemId)||{}).qtd : 0;
+  const item={
+    id:editingItemId||uid(), nome,
+    setor:document.getElementById('fi-setor').value,
+    qtd:parseFloat(document.getElementById('fi-qtd').value)||0,
+    minimo:parseFloat(document.getElementById('fi-min').value)||0,
+    unidade:document.getElementById('fi-und').value,
+    local:document.getElementById('fi-local').value,
+    entrada:document.getElementById('fi-entrada').value,
+    validade:document.getElementById('fi-val').value||'',
+    obs:document.getElementById('fi-obs').value,
+  };
+  if(editingItemId){
+    const idx=DB.estoque.findIndex(x=>x.id===editingItemId); DB.estoque[idx]=item;
+    if(item.qtd!==qtdAnt) addHistorico('entrada', `Quantidade atualizada: ${nome} (${qtdAnt}→${item.qtd} ${item.unidade})`, item.setor);
+  } else {
+    DB.estoque.push(item);
+    addHistorico('entrada', `Novo item cadastrado: ${nome} (${item.qtd} ${item.unidade})`, item.setor);
+  }
+  save(); closeModal('modal-item-overlay'); renderAll();
+}
+
+function deleteItem(id){
+  const i=DB.estoque.find(x=>x.id===id); if(!i)return;
+  if(!confirm(`Remover "${i.nome}" do estoque?`))return;
+  DB.estoque=DB.estoque.filter(x=>x.id!==id);
+  addHistorico('saida',`Item removido do estoque: ${i.nome}`,i.setor);
+  save(); renderAll();
+}
+
+// ===================== PEDIDOS =====================
+function renderPedidos(){
+  const role = ROLES[currentUser.role];
+  if(!role.pages.includes('pedidos')){ document.getElementById('pedidos-content').innerHTML=''; return; }
+  const sf = (document.getElementById('filtro-st-ped')||{}).value||'';
+  let lista = [...DB.pedidos].sort((a,b)=>b.ts-a.ts);
+  // filtro por perfil - chefe e governanta só veem os próprios
+  if(['chefe_cozinha','governanta','lavanderia'].includes(currentUser.role)){
+    lista = lista.filter(p=>p.userId===currentUser.id);
+  }
+  if(sf) lista=lista.filter(p=>p.status===sf);
+  document.getElementById('pedidos-content').innerHTML=`
+    <div class="toolbar">
+      <h2>Requisições</h2>
+      <select id="filtro-st-ped" onchange="renderPedidos()" style="padding:8px 12px;border:1px solid var(--border2);border-radius:var(--radius);font-size:13px;background:var(--surface);color:var(--text);font-family:inherit;outline:none">
+        <option value="">Todos os status</option>
+        <option value="pendente">Pendente</option>
+        <option value="aprovado">Aprovado</option>
+        <option value="separando">Separando</option>
+        <option value="entregue">Entregue</option>
+        <option value="recusado">Recusado</option>
+      </select>
+    </div>
+    ${lista.length?`<div class="tbl-wrap"><table>
+      <thead><tr><th>Data/Hora</th><th>Solicitante</th><th>Cargo</th><th>Setor</th><th>Itens</th><th>Status</th><th></th></tr></thead>
+      <tbody>${lista.map(p=>`<tr>
+        <td style="font-size:12px;color:var(--text3)">${fmtDT(p.ts)}</td>
+        <td><strong style="font-weight:600">${p.solicitante}</strong></td>
+        <td style="font-size:12px;color:var(--text2)">${p.cargo}</td>
+        <td><span class="pill ${p.setor}">${p.setor}</span></td>
+        <td style="font-size:12px">${p.itens.length} item(s)</td>
+        <td><span class="pill ${p.status}">${p.status}</span></td>
+        <td><button class="btn sm" onclick="abrirPedido('${p.id}')">👁 Ver</button></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`:`<div class="empty-state">📭 Nenhum pedido encontrado</div>`}`;
+}
+
+function abrirPedido(id){
+  viewingPedidoId=id;
+  const p=DB.pedidos.find(x=>x.id===id); if(!p)return;
+  const role=ROLES[currentUser.role];
+  document.getElementById('modal-pedido-body').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem;font-size:13px">
+      <div><span style="color:var(--text2);font-size:11px;font-weight:600;text-transform:uppercase">Solicitante</span><br><strong>${p.solicitante}</strong></div>
+      <div><span style="color:var(--text2);font-size:11px;font-weight:600;text-transform:uppercase">Cargo</span><br>${p.cargo}</div>
+      <div><span style="color:var(--text2);font-size:11px;font-weight:600;text-transform:uppercase">Setor</span><br><span class="pill ${p.setor}">${p.setor}</span></div>
+      <div><span style="color:var(--text2);font-size:11px;font-weight:600;text-transform:uppercase">Responsável anotação</span><br>${p.responsavel||'—'}</div>
+      <div><span style="color:var(--text2);font-size:11px;font-weight:600;text-transform:uppercase">Data/Hora</span><br>${fmtDT(p.ts)}</div>
+      <div><span style="color:var(--text2);font-size:11px;font-weight:600;text-transform:uppercase">Status</span><br><span class="pill ${p.status}">${p.status}</span></div>
+    </div>
+    ${p.obs?`<div class="alert info" style="margin-bottom:12px"><strong>Obs:</strong> ${p.obs}</div>`:''}
+    <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:6px;text-transform:uppercase">Itens solicitados</div>
+    <div class="tbl-wrap" style="margin-bottom:12px"><table>
+      <thead><tr><th>Item</th><th>Qtd. solicitada</th><th>Unidade</th><th>Estoque atual</th><th>Observação</th></tr></thead>
+      <tbody>${p.itens.map(it=>{
+        const est=DB.estoque.find(x=>x.id===it.itemId);
+        return`<tr>
+          <td>${it.nome}</td>
+          <td><strong>${it.qtd}</strong></td>
+          <td style="color:var(--text3)">${it.unidade}</td>
+          <td style="color:var(--text3)">${est?`${est.qtd} ${est.unidade}`:'—'}</td>
+          <td style="color:var(--text3)">${it.obs||'—'}</td>
+        </tr>`;}).join('')}
+      </tbody>
+    </table></div>`;
+  // botões de ação por role e status
+  let actions = `<button class="btn" onclick="closeModal('modal-pedido-overlay')">Fechar</button>`;
+  if(role.canApprove && p.status==='pendente'){
+    actions += `<button class="btn danger" onclick="setPedidoStatus('recusado')">❌ Recusar</button>
+                <button class="btn" style="background:var(--blue-bg);color:var(--blue);border-color:#B5D4F4" onclick="setPedidoStatus('aprovado')">✅ Aprovar</button>`;
+  }
+  if(role.canSeparate && p.status==='aprovado'){
+    actions += `<button class="btn" style="background:#F3E8FF;color:#7C3AED;border-color:#DDD6FE" onclick="setPedidoStatus('separando')">📦 Iniciar separação</button>`;
+  }
+  if(role.canDeliver && p.status==='separando'){
+    actions += `<button class="btn primary" onclick="setPedidoStatus('entregue')">✅ Marcar entregue</button>`;
+  }
+  document.getElementById('modal-pedido-actions').innerHTML=actions;
+  openModal('modal-pedido-overlay');
+}
+
+function setPedidoStatus(status){
+  const p=DB.pedidos.find(x=>x.id===viewingPedidoId); if(!p)return;
+  const ant=p.status; p.status=status;
+  // baixar estoque ao marcar como entregue
+  if(status==='entregue'){
+    p.itens.forEach(it=>{
+      const idx=DB.estoque.findIndex(x=>x.id===it.itemId);
+      if(idx>=0){
+        DB.estoque[idx].qtd = Math.max(0, DB.estoque[idx].qtd - it.qtd);
+      }
+    });
+    addHistorico('saida', `Requisição entregue para ${p.solicitante} (${p.itens.length} item(s)) — setor: ${p.setor}`, p.setor);
+  } else {
+    addHistorico('status', `Pedido de ${p.solicitante} → ${status} por ${currentUser.nome}`, p.setor);
+  }
+  criarNotificacaoStatus(p, status);
+  save(); closeModal('modal-pedido-overlay'); renderAll();
+}
+
+// ===================== REQUISIÇÃO =====================
+function renderRequisicao(){
+  const role=ROLES[currentUser.role];
+  if(!role.pages.includes('requisicao')){ document.getElementById('req-content').innerHTML=''; return; }
+  reqItems=reqItems.length?reqItems:[{itemId:'',qtd:1,obs:''}];
+  const setor=document.getElementById('req-setor-sel')?.value||currentUser.setor||'';
+  const itensDisponiveis=setor&&setor!=='todos'?DB.estoque.filter(i=>i.setor===setor):DB.estoque;
+  document.getElementById('req-content').innerHTML=`
+    <div class="toolbar"><h2>Nova requisição de itens</h2></div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.5rem;max-width:740px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div class="form-group"><label>Setor</label>
+          <select id="req-setor-sel" onchange="renderRequisicao()">
+            <option value="">Selecione o setor</option>
+            <option value="cozinha" ${setor==='cozinha'?'selected':''}>Cozinha</option>
+            <option value="pousada" ${setor==='pousada'?'selected':''}>Pousada</option>
+            <option value="lavanderia" ${setor==='lavanderia'?'selected':''}>Lavanderia</option>
+            <option value="manutencao" ${setor==='manutencao'?'selected':''}>Manutenção</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Cargo do solicitante</label>
+          <select id="req-cargo-sel">
+            <option value="${currentUser.role}" selected>${ROLES[currentUser.role].label}</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Nome do solicitante</label>
+          <input type="text" id="req-nome-inp" value="${currentUser.nome}" placeholder="Nome completo">
+        </div>
+        <div class="form-group"><label>Responsável pela anotação</label>
+          <select id="req-resp-sel">
+            <option value="">Selecione</option>
+            <option value="Chefe de Cozinha">Chefe de Cozinha</option>
+            <option value="Governanta">Governanta</option>
+            <option value="Gerente Operacional">Gerente Operacional</option>
+          </select>
+        </div>
+      </div>
+      <div style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;margin-bottom:6px">Itens solicitados</div>
+      <div class="tbl-wrap" style="margin-bottom:10px">
+        <table class="req-table">
+          <thead><tr><th style="width:40%">Item do estoque</th><th style="width:18%">Qtd.</th><th style="width:32%">Observação</th><th style="width:10%"></th></tr></thead>
+          <tbody id="req-tbody">
+            ${reqItems.map((ri,idx)=>`<tr>
+              <td><select onchange="reqItems[${idx}].itemId=this.value">
+                <option value="">Selecione</option>
+                ${itensDisponiveis.map(i=>`<option value="${i.id}" ${ri.itemId===i.id?'selected':''}>${i.nome} (${i.qtd} ${i.unidade} disp.)</option>`).join('')}
+              </select></td>
+              <td><input type="number" min="1" value="${ri.qtd}" onchange="reqItems[${idx}].qtd=parseFloat(this.value)||1" style="width:70px"></td>
+              <td><input type="text" value="${ri.obs}" onchange="reqItems[${idx}].obs=this.value" placeholder="Obs..."></td>
+              <td><button class="btn sm danger" onclick="reqItems.splice(${idx},1);renderRequisicao()">🗑</button></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <button class="btn sm" onclick="reqItems.push({itemId:'',qtd:1,obs:''});renderRequisicao()">➕ Adicionar item</button>
+      <div class="form-group" style="margin-top:12px"><label>Observações gerais</label>
+        <textarea id="req-obs-inp" rows="2" style="width:100%;resize:vertical">${document.getElementById('req-obs-inp')?.value||''}</textarea>
+      </div>
+      <div id="req-alert-div" style="margin-top:8px"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:1rem">
+        <button class="btn" onclick="reqItems=[];renderRequisicao()">Limpar</button>
+        <button class="btn primary" onclick="enviarRequisicao()">📤 Enviar requisição</button>
+      </div>
+    </div>`;
+}
+
+function enviarRequisicao(){
+  const setor=document.getElementById('req-setor-sel')?.value;
+  const nome=document.getElementById('req-nome-inp')?.value?.trim();
+  const cargo=ROLES[currentUser.role]?.label;
+  const responsavel=document.getElementById('req-resp-sel')?.value;
+  const obs=document.getElementById('req-obs-inp')?.value||'';
+  const alertDiv=document.getElementById('req-alert-div');
+  if(!setor||!nome||!responsavel){
+    alertDiv.innerHTML=`<div class="alert warn">⚠️ Preencha todos os campos obrigatórios.</div>`;return;
+  }
+  const validos=reqItems.filter(ri=>ri.itemId);
+  if(!validos.length){
+    alertDiv.innerHTML=`<div class="alert warn">⚠️ Adicione pelo menos um item.</div>`;return;
+  }
+  const pedido={
+    id:uid(), ts:Date.now(), userId:currentUser.id, setor, solicitante:nome, cargo,
+    responsavel, obs,
+    itens:validos.map(ri=>{
+      const item=DB.estoque.find(i=>i.id===ri.itemId);
+      return{itemId:ri.itemId,nome:item?.nome||'?',qtd:ri.qtd,unidade:item?.unidade||'',obs:ri.obs};
+    }),
+    status:'pendente'
+  };
+  DB.pedidos.unshift(pedido);
+  // Notificar responsáveis conforme setor
+  criarNotificacaoPedido(pedido);
+  addHistorico('pedido',`Nova requisição de ${nome} (${cargo}) — ${validos.length} item(s) — setor: ${setor}`,setor);
+  save(); reqItems=[];
+  alertDiv.innerHTML=`<div class="alert success">✅ Requisição enviada com sucesso!</div>`;
+  renderAll();
+  setTimeout(()=>showPage('pedidos'),1600);
+}
+
+// ===================== HISTÓRICO =====================
+function addHistorico(tipo, texto, setor){
+  DB.historico.unshift({id:uid(),ts:Date.now(),tipo,texto,setor,usuario:currentUser?.nome||'Sistema'});
+  if(DB.historico.length>200) DB.historico=DB.historico.slice(0,200);
+}
+
+function renderHistorico(){
+  const role=ROLES[currentUser.role];
+  if(!role.pages.includes('historico')){ document.getElementById('hist-content').innerHTML=''; return; }
+  const icons={entrada:'📥',saida:'📤',pedido:'📋',status:'🔄'};
+  const colors={entrada:'var(--green-bg)',saida:'var(--amber-bg)',pedido:'var(--blue-bg)',status:'#F3E8FF'};
+  document.getElementById('hist-content').innerHTML=`
+    <div class="toolbar"><h2>Histórico de movimentações</h2></div>
+    ${DB.historico.length?DB.historico.slice(0,60).map(h=>`
+      <div class="hist-item">
+        <div class="hist-icon" style="background:${colors[h.tipo]||'var(--bg)'}">${icons[h.tipo]||'📌'}</div>
+        <div style="flex:1">
+          <div style="font-size:13px">${h.texto}</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">${fmtDT(h.ts)} · por ${h.usuario}</div>
+        </div>
+        <span class="pill ${h.setor}" style="font-size:10px">${h.setor}</span>
+      </div>`).join(''):`<div class="empty-state">📭 Nenhuma movimentação registrada</div>`}`;
+}
+
+// ===================== USUÁRIOS =====================
+function renderUsuarios(){
+  const role=ROLES[currentUser.role];
+  if(!role.canManageUsers){ document.getElementById('usuarios-content').innerHTML='<div class="empty-state">🔒 Acesso restrito</div>'; return; }
+  document.getElementById('usuarios-content').innerHTML=`
+    <div class="toolbar"><h2>Gerenciamento de usuários</h2>
+      <button class="btn primary" onclick="openUserModal()">➕ Novo usuário</button>
+    </div>
+    ${DB.usuarios.map(u=>{
+      const r=ROLES[u.role];
+      return`<div class="user-card">
+        <div class="u-avatar" style="background:${r?.bg||'var(--bg)'};color:${r?.color||'var(--text2)'}">${initials(u.nome)}</div>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:14px">${u.nome} ${!u.ativo?'<span style="font-size:11px;color:var(--red)">(Inativo)</span>':''}</div>
+          <div style="font-size:12px;color:var(--text2)">@${u.usuario} · ${r?.label||u.role} · Setor: ${u.setor}</div>
+        </div>
+        ${u.id!==currentUser.id?`
+          <button class="btn sm" onclick="openUserModal('${u.id}')">✏️ Editar</button>
+          <button class="btn sm danger" onclick="toggleUser('${u.id}')" style="margin-left:4px">${u.ativo?'🚫 Desativar':'✅ Ativar'}</button>`:''}
+      </div>`;}).join('')}`;
+}
+
+function openUserModal(id=null){
+  editingUserId=id;
+  document.getElementById('modal-user-title').textContent=id?'Editar usuário':'Novo usuário';
+  document.getElementById('fu-alert').innerHTML='';
+  if(id){
+    const u=DB.usuarios.find(x=>x.id===id); if(!u)return;
+    document.getElementById('fu-nome').value=u.nome;
+    document.getElementById('fu-user').value=u.usuario;
+    document.getElementById('fu-pass').value=u.senha;
+    document.getElementById('fu-role').value=u.role;
+    document.getElementById('fu-setor').value=u.setor;
+  } else {
+    ['fu-nome','fu-user','fu-pass'].forEach(f=>document.getElementById(f).value='');
+    document.getElementById('fu-role').value='estoquista';
+    document.getElementById('fu-setor').value='todos';
+  }
+  openModal('modal-user-overlay');
+}
+
+function saveUser(){
+  const nome=document.getElementById('fu-nome').value.trim();
+  const usuario=document.getElementById('fu-user').value.trim();
+  const senha=document.getElementById('fu-pass').value;
+  const alertDiv=document.getElementById('fu-alert');
+  if(!nome||!usuario||!senha){alertDiv.innerHTML='<div class="alert warn">⚠️ Preencha todos os campos.</div>';return;}
+  if(senha.length<4){alertDiv.innerHTML='<div class="alert warn">⚠️ Senha mínima de 4 caracteres.</div>';return;}
+  const existe=DB.usuarios.find(x=>x.usuario===usuario && x.id!==editingUserId);
+  if(existe){alertDiv.innerHTML='<div class="alert warn">⚠️ Usuário já existe.</div>';return;}
+  const user={
+    id:editingUserId||uid(), nome, usuario, senha,
+    role:document.getElementById('fu-role').value,
+    setor:document.getElementById('fu-setor').value,
+    ativo:true
+  };
+  if(editingUserId){ const idx=DB.usuarios.findIndex(x=>x.id===editingUserId); DB.usuarios[idx]=user; }
+  else DB.usuarios.push(user);
+  save(); closeModal('modal-user-overlay'); renderUsuarios();
+}
+
+function toggleUser(id){
+  const u=DB.usuarios.find(x=>x.id===id); if(!u)return;
+  u.ativo=!u.ativo; save(); renderUsuarios();
+}
+
+// ===================== RELATÓRIO =====================
+function renderRelatorio(){
+  const role=ROLES[currentUser.role];
+  if(!role.pages.includes('relatorio')){ document.getElementById('rel-content').innerHTML=''; return; }
+  const venc=DB.estoque.filter(i=>itemStatus(i)==='vencido').length;
+  const baixo=DB.estoque.filter(i=>itemStatus(i)==='baixo').length;
+  document.getElementById('rel-content').innerHTML=`
+    <div class="toolbar"><h2>Relatórios</h2></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;max-width:800px">
+      ${[
+        {titulo:'📦 Relatório de Estoque Completo',desc:'Todos os itens por setor com quantidades, locais e validades.',fn:'gerarPDFEstoque',cor:'var(--green)'},
+        {titulo:'⚠️ Relatório de Alertas',desc:'Itens vencidos e com estoque abaixo do mínimo.',fn:'gerarPDFAlertas',cor:'var(--red)'},
+        {titulo:'📋 Relatório de Requisições',desc:'Todas as requisições com status, solicitante e itens.',fn:'gerarPDFPedidos',cor:'var(--blue)'},
+        {titulo:'🕓 Relatório de Movimentações',desc:'Histórico de entradas, saídas e alterações de status.',fn:'gerarPDFHistorico',cor:'#7C3AED'},
+        {titulo:'👕 Relatório de Roupas',desc:'Controle completo de roupas sujas, lavagem e entrega por pousada.',fn:'gerarPDFRoupas',cor:'#BE185D'},
+      ].map(r=>`
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem">
+          <div style="font-size:15px;font-weight:700;margin-bottom:6px">${r.titulo}</div>
+          <div style="font-size:13px;color:var(--text2);margin-bottom:14px">${r.desc}</div>
+          <button class="btn primary" onclick="${r.fn}()" style="background:${r.cor};border-color:${r.cor}">⬇ Baixar PDF</button>
+        </div>`).join('')}
+    </div>`;
+}
+
+// ===================== PDF =====================
+function pdfHeader(doc, titulo){
+  doc.setFillColor(29,158,117);
+  doc.rect(0,0,210,22,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(14); doc.setFont('helvetica','bold');
+  doc.text('Sistema de Estoque',14,10);
+  doc.setFontSize(10); doc.setFont('helvetica','normal');
+  doc.text(titulo,14,17);
+  doc.setFontSize(8);
+  doc.text(new Date().toLocaleString('pt-BR'),196,17,'right');
+  doc.setTextColor(0,0,0);
+  return 28;
+}
+
+function pdfFooter(doc){
+  const pg=doc.internal.getNumberOfPages();
+  for(let i=1;i<=pg;i++){
+    doc.setPage(i);
+    doc.setFontSize(8); doc.setTextColor(150,150,150);
+    doc.text(`Página ${i} de ${pg} · Gerado em ${new Date().toLocaleString('pt-BR')} · Por: ${currentUser.nome}`,14,292);
+    doc.setTextColor(0,0,0);
+  }
+}
+
+function gerarPDFEstoque(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  let y=pdfHeader(doc,'Relatório de Estoque Completo');
+  const setores=['cozinha','pousada','lavanderia','manutencao'];
+  setores.forEach(s=>{
+    const itens=DB.estoque.filter(i=>i.setor===s);
+    if(!itens.length)return;
+    if(y>170){doc.addPage();y=pdfHeader(doc,'Relatório de Estoque — continuação');}
+    doc.setFontSize(11); doc.setFont('helvetica','bold');
+    doc.setFillColor(240,240,235); doc.rect(14,y-4,269,8,'F');
+    doc.text(s.charAt(0).toUpperCase()+s.slice(1),16,y+1);
+    y+=8;
+    doc.autoTable({
+      startY:y,
+      head:[['Item','Qtd.','Mín.','Unid.','Local','Entrada','Validade','Status']],
+      body:itens.map(i=>[i.nome,i.qtd,i.minimo,i.unidade,i.local||'—',fmtDate(i.entrada),fmtDate(i.validade),statusLabel(itemStatus(i))]),
+      styles:{fontSize:8,cellPadding:2},
+      headStyles:{fillColor:[29,158,117],textColor:255,fontStyle:'bold'},
+      alternateRowStyles:{fillColor:[245,250,248]},
+      columnStyles:{0:{cellWidth:60},7:{cellWidth:18}},
+      margin:{left:14,right:14},
+      didParseCell(data){
+        if(data.section==='body'&&data.column.index===7){
+          const v=data.cell.raw;
+          if(v==='Vencido'){data.cell.styles.textColor=[163,45,45];data.cell.styles.fontStyle='bold';}
+          else if(v==='Baixo'){data.cell.styles.textColor=[133,79,11];data.cell.styles.fontStyle='bold';}
+        }
+      }
+    });
+    y=doc.lastAutoTable.finalY+8;
+  });
+  pdfFooter(doc); doc.save('estoque_completo.pdf');
+}
+
+function gerarPDFAlertas(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  let y=pdfHeader(doc,'Relatório de Alertas de Estoque');
+  const alertas=DB.estoque.filter(i=>itemStatus(i)!=='ok');
+  if(!alertas.length){
+    doc.setFontSize(12); doc.text('Nenhum alerta no momento ✓',14,y+10);
+  } else {
+    doc.autoTable({
+      startY:y,
+      head:[['Item','Setor','Qtd. Atual','Mínimo','Unid.','Validade','Status','Local']],
+      body:alertas.map(i=>[i.nome,i.setor,i.qtd,i.minimo,i.unidade,fmtDate(i.validade),statusLabel(itemStatus(i)),i.local||'—']),
+      styles:{fontSize:9,cellPadding:2},
+      headStyles:{fillColor:[163,45,45],textColor:255,fontStyle:'bold'},
+      alternateRowStyles:{fillColor:[252,235,235]},
+      margin:{left:14,right:14},
+      didParseCell(data){
+        if(data.section==='body'&&data.column.index===6){
+          const v=data.cell.raw;
+          if(v==='Vencido'){data.cell.styles.textColor=[163,45,45];data.cell.styles.fontStyle='bold';}
+          else if(v==='Baixo'){data.cell.styles.textColor=[133,79,11];data.cell.styles.fontStyle='bold';}
+        }
+      }
+    });
+  }
+  pdfFooter(doc); doc.save('alertas_estoque.pdf');
+}
+
+function gerarPDFPedidos(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  let y=pdfHeader(doc,'Relatório de Requisições');
+  doc.autoTable({
+    startY:y,
+    head:[['Data/Hora','Solicitante','Cargo','Setor','Itens','Status','Responsável']],
+    body:[...DB.pedidos].sort((a,b)=>b.ts-a.ts).map(p=>[
+      fmtDT(p.ts),p.solicitante,p.cargo,p.setor,
+      p.itens.map(i=>`${i.nome} (${i.qtd} ${i.unidade})`).join('; '),
+      p.status, p.responsavel||'—'
+    ]),
+    styles:{fontSize:8,cellPadding:2,overflow:'linebreak'},
+    headStyles:{fillColor:[24,95,165],textColor:255,fontStyle:'bold'},
+    alternateRowStyles:{fillColor:[240,246,251]},
+    columnStyles:{4:{cellWidth:70}},
+    margin:{left:14,right:14},
+    didParseCell(data){
+      if(data.section==='body'&&data.column.index===5){
+        const m={pendente:[133,79,11],aprovado:[24,95,165],separando:[124,58,237],entregue:[29,158,117],recusado:[163,45,45]};
+        const c=m[data.cell.raw];
+        if(c){data.cell.styles.textColor=c;data.cell.styles.fontStyle='bold';}
+      }
+    }
+  });
+  pdfFooter(doc); doc.save('requisicoes.pdf');
+}
+
+function gerarPDFHistorico(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  let y=pdfHeader(doc,'Relatório de Movimentações');
+  const icons={entrada:'[ENTRADA]',saida:'[SAÍDA]',pedido:'[PEDIDO]',status:'[STATUS]'};
+  doc.autoTable({
+    startY:y,
+    head:[['Data/Hora','Tipo','Movimentação','Setor','Usuário']],
+    body:DB.historico.slice(0,100).map(h=>[fmtDT(h.ts),icons[h.tipo]||h.tipo,h.texto,h.setor,h.usuario]),
+    styles:{fontSize:8,cellPadding:2,overflow:'linebreak'},
+    headStyles:{fillColor:[124,58,237],textColor:255,fontStyle:'bold'},
+    alternateRowStyles:{fillColor:[245,243,255]},
+    columnStyles:{2:{cellWidth:90}},
+    margin:{left:14,right:14},
+  });
+  pdfFooter(doc); doc.save('historico_movimentacoes.pdf');
+}
+
+
+// ===================== ROUPAS =====================
+const COR_DOTS = {branco:'#FFFFFF',bege:'#F5F0DC',azul:'#4B9CDB',rosa:'#F9A8D4',cinza:'#9CA3AF',colorido:'linear-gradient(135deg,#f9a8d4,#93c5fd,#86efac)'};
+const COR_LABELS = {branco:'Branco',bege:'Bege',azul:'Azul',rosa:'Rosa',cinza:'Cinza',colorido:'Colorido/Misto'};
+const TIPO_LABELS = {lencol:'Lençol',fronha:'Fronha',toalha_banho:'Toalha de banho',toalha_rosto:'Toalha de rosto',toalha_piscina:'Toalha de piscina',cobertor:'Cobertor',roupao:'Roupão',outro:'Outro'};
+const ROUPA_STATUS_LABELS = {aguardando:'⏳ Aguardando recolha',coletado:'📦 Coletado',lavando:'🌀 Lavando',limpo:'✅ Limpo',entregue_roupas:'🏨 Entregue'};
+
+function renderRoupas(){
+  const role = ROLES[currentUser.role];
+  if(!role.pages.includes('roupas')){document.getElementById('roupas-content').innerHTML='';return;}
+  const isCam = currentUser.role==='camareira';
+  const isLav = currentUser.role==='lavanderia';
+  let lista = [...DB.roupas].sort((a,b)=>b.ts-a.ts);
+  if(isCam) lista = lista.filter(r=>r.userId===currentUser.id);
+  const counts = {
+    aguardando: lista.filter(r=>r.status==='aguardando').length,
+    coletado: lista.filter(r=>r.status==='coletado').length,
+    lavando: lista.filter(r=>r.status==='lavando').length,
+    limpo: lista.filter(r=>r.status==='limpo').length,
+  };
+  let html = '<div class="toolbar"><h2>Controle de Roupas</h2>';
+  if(isCam) html += '<button class="btn primary" onclick="openRoupasModal()">👕 Informar roupas sujas</button>';
+  html += '</div>';
+  if(isCam) html += '<div class="alert info" style="margin-bottom:1rem">💡 Informe as roupas sujas disponíveis para recolha. A lavanderia será notificada automaticamente.</div>';
+  if(isLav) html += '<div class="alert info" style="margin-bottom:1rem">🫧 Gerencie as roupas recebidas e atualize o status conforme o processo de lavagem.</div>';
+  html += `<div class="cards-grid" style="margin-bottom:1.25rem">
+    <div class="stat-card"><div class="val" style="${counts.aguardando>0?'color:#92400E':''}">${counts.aguardando}</div><div class="lbl">⏳ Aguardando recolha</div></div>
+    <div class="stat-card"><div class="val" style="${counts.coletado>0?'color:#1E40AF':''}">${counts.coletado}</div><div class="lbl">📦 Coletados</div></div>
+    <div class="stat-card"><div class="val" style="${counts.lavando>0?'color:#6D28D9':''}">${counts.lavando}</div><div class="lbl">🌀 Lavando</div></div>
+    <div class="stat-card"><div class="val" style="color:var(--green)">${counts.limpo}</div><div class="lbl">✅ Limpos / prontos</div></div>
+  </div>`;
+  if(!lista.length){ html += '<div class="empty-state">👕 Nenhum registro de roupas ainda</div>'; }
+  else {
+    lista.forEach(r=>{
+      const corDot = COR_DOTS[r.cor]||'#ccc';
+      const isGrad = corDot.includes('gradient');
+      const dotStyle = isGrad ? `background:${corDot}` : `background:${corDot}`;
+      html += `<div class="roupa-card">
+        <div class="roupa-card-header">
+          <span style="font-size:22px">👕</span>
+          <div style="flex:1">
+            <div style="font-weight:600;font-size:14px">${TIPO_LABELS[r.tipo]||r.tipo} — ${r.pousada}</div>
+            <div style="font-size:12px;color:var(--text2)">${fmtDT(r.ts)} · Informado por ${r.solicitante}</div>
+          </div>
+          <span class="pill ${r.status}">${ROUPA_STATUS_LABELS[r.status]||r.status}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;font-size:13px;flex-wrap:wrap;padding:4px 0">
+          <span>🔢 Qtd: <strong>${r.qtd} peça(s)</strong></span>
+          <span style="display:flex;align-items:center;gap:5px">🎨 Cor:
+            <span class="cor-dot" style="${dotStyle}"></span>
+            <strong>${COR_LABELS[r.cor]||r.cor}</strong>
+          </span>
+          ${r.obs ? `<span>📝 ${r.obs}</span>` : ''}
+        </div>
+        ${(isLav||(!isCam&&!isLav)) ? `<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+          ${r.status==='aguardando'?`<button class="btn sm" style="background:#DBEAFE;color:#1E40AF;border-color:#BFDBFE" onclick="setRoupaStatus('${r.id}','coletado')">📦 Marcar coletado</button>`:''}
+          ${r.status==='coletado'?`<button class="btn sm" style="background:#F3E8FF;color:#6D28D9;border-color:#DDD6FE" onclick="setRoupaStatus('${r.id}','lavando')">🌀 Iniciar lavagem</button>`:''}
+          ${r.status==='lavando'?`<button class="btn sm primary" onclick="setRoupaStatus('${r.id}','limpo')">✅ Marcar limpo</button>`:''}
+          ${r.status==='limpo'?`<button class="btn sm primary" onclick="setRoupaStatus('${r.id}','entregue_roupas')">🏨 Confirmar entrega</button>`:''}
+        </div>` : ''}
+      </div>`;
+    });
+  }
+  document.getElementById('roupas-content').innerHTML = html;
+}
+
+function openRoupasModal(){
+  document.getElementById('fr-pousada').value='';
+  document.getElementById('fr-tipo').value='lencol';
+  document.getElementById('fr-qtd').value='1';
+  document.getElementById('fr-cor').value='branco';
+  document.getElementById('fr-obs').value='';
+  document.getElementById('fr-alert').innerHTML='';
+  openModal('modal-roupas-overlay');
+}
+
+function salvarRoupa(){
+  const pousada=document.getElementById('fr-pousada').value.trim();
+  const alertDiv=document.getElementById('fr-alert');
+  if(!pousada){alertDiv.innerHTML='<div class="alert warn">⚠️ Informe a pousada/quarto.</div>';return;}
+  const roupa={
+    id:uid(), ts:Date.now(), userId:currentUser.id, solicitante:currentUser.nome,
+    pousada, tipo:document.getElementById('fr-tipo').value,
+    qtd:parseInt(document.getElementById('fr-qtd').value)||1,
+    cor:document.getElementById('fr-cor').value,
+    obs:document.getElementById('fr-obs').value,
+    status:'aguardando'
+  };
+  DB.roupas.unshift(roupa);
+  criarNotificacaoRoupa(roupa);
+  addHistorico('roupa','Roupas sujas registradas: '+roupa.qtd+'x '+(TIPO_LABELS[roupa.tipo]||roupa.tipo)+' ('+COR_LABELS[roupa.cor]+') — '+roupa.pousada,'pousada');
+  save(); closeModal('modal-roupas-overlay'); renderRoupas(); renderDashboard();
+}
+
+function setRoupaStatus(id, status){
+  const r=DB.roupas.find(x=>x.id===id); if(!r)return;
+  r.status=status;
+  const labels={coletado:'Coletado da pousada',lavando:'Lavagem iniciada',limpo:'Lavagem concluída — roupa limpa',entregue_roupas:'Roupas entregues'};
+  addHistorico('roupa',(labels[status]||status)+': '+r.qtd+'x '+(TIPO_LABELS[r.tipo]||r.tipo)+' ('+r.pousada+')','lavanderia');
+  if(status==='limpo') criarNotificacaoRoupaPronta(r);
+  save(); renderRoupas(); renderDashboard();
+}
+
+function gerarPDFRoupas(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  let y=pdfHeader(doc,'Relatório de Controle de Roupas');
+  if(!DB.roupas.length){
+    doc.setFontSize(12); doc.text('Nenhum registro de roupas.',14,y+10);
+  } else {
+    doc.autoTable({
+      startY:y,
+      head:[['Data/Hora','Pousada/Quarto','Tipo','Qtd.','Cor','Status','Registrado por']],
+      body:[...DB.roupas].sort((a,b)=>b.ts-a.ts).map(r=>[
+        fmtDT(r.ts),r.pousada,TIPO_LABELS[r.tipo]||r.tipo,r.qtd+'x',
+        COR_LABELS[r.cor]||r.cor, ROUPA_STATUS_LABELS[r.status]||r.status, r.solicitante
+      ]),
+      styles:{fontSize:8,cellPadding:2},
+      headStyles:{fillColor:[190,24,93],textColor:255,fontStyle:'bold'},
+      alternateRowStyles:{fillColor:[253,242,248]},
+      margin:{left:14,right:14},
+    });
+  }
+  pdfFooter(doc); doc.save('controle_roupas.pdf');
+}
+
+// ===================== MOBILE NAV =====================
+function buildMobileNav(){
+  const role=ROLES[currentUser.role];
+  const nav=document.getElementById('mobile-nav');
+  if(!nav)return;
+  nav.innerHTML=role.pages.map(p=>`<button class="mob-btn" id="mobnav-${p}" onclick="showPage('${p}')"><span class="ico">${PAGE_ICONS[p]}</span>${PAGE_LABELS[p]}</button>`).join('');
+}
+
+
+// ===================== NOTIFICAÇÕES =====================
+// Quem deve receber notificações de pedido por setor
+const NOTIF_TARGETS_PEDIDO = {
+  cozinha:    ['chefe_cozinha','gerente_op','gerente_admin'],
+  pousada:    ['governanta','gerente_op','gerente_admin'],
+  lavanderia: ['governanta','gerente_op','gerente_admin'],
+  manutencao: ['gerente_op','gerente_admin'],
+};
+const NOTIF_TARGETS_ROUPA = ['governanta','gerente_op','gerente_admin'];
+
+function criarNotificacaoPedido(pedido){
+  const targets = NOTIF_TARGETS_PEDIDO[pedido.setor] || ['gerente_op','gerente_admin'];
+  const notif = {
+    id: uid(), ts: Date.now(), lida: false,
+    tipo: 'pedido', referenceId: pedido.id,
+    titulo: '📋 Nova requisição — ' + pedido.setor,
+    corpo: pedido.solicitante + ' (' + pedido.cargo + ') solicitou ' + pedido.itens.length + ' item(s). Aguarda sua aprovação.',
+    targets,
+    acoes: [
+      {label:'✅ Aprovar', fn:'aprovarDireto', arg: pedido.id, style:'primary'},
+      {label:'❌ Recusar', fn:'recusarDireto', arg: pedido.id, style:'danger'},
+      {label:'👁 Ver detalhes', fn:'verPedidoNotif', arg: pedido.id, style:''},
+    ]
+  };
+  DB.notificacoes.unshift(notif);
+  save();
+  // Mostrar toast se o usuário logado é um dos targets
+  if(targets.includes(currentUser.role)){
+    showToast('📋', 'Nova requisição de ' + pedido.setor, pedido.solicitante + ' precisa de aprovação', ()=>{ verPedido(pedido.id); closeNotifDropdown(); });
+  }
+  renderNotifBell();
+}
+
+function criarNotificacaoRoupa(roupa){
+  const targets = NOTIF_TARGETS_ROUPA;
+  const TIPO_LABELS_LOCAL = {lencol:'Lençol',fronha:'Fronha',toalha_banho:'Toalha de banho',toalha_rosto:'Toalha de rosto',toalha_piscina:'Toalha de piscina',cobertor:'Cobertor',roupao:'Roupão',outro:'Outro'};
+  const notif = {
+    id: uid(), ts: Date.now(), lida: false,
+    tipo: 'roupa', referenceId: roupa.id,
+    titulo: '👕 Roupas sujas disponíveis — ' + roupa.pousada,
+    corpo: roupa.solicitante + ' registrou ' + roupa.qtd + 'x ' + (TIPO_LABELS_LOCAL[roupa.tipo]||roupa.tipo) + ' para recolha.',
+    targets,
+    acoes: [
+      {label:'📦 Autorizar recolha', fn:'autorizarRecolha', arg: roupa.id, style:'primary'},
+      {label:'👁 Ver roupas', fn:'verRoupasNotif', arg: roupa.id, style:''},
+    ]
+  };
+  DB.notificacoes.unshift(notif);
+  save();
+  if(targets.includes(currentUser.role)){
+    showToast('👕', 'Roupas sujas — ' + roupa.pousada, roupa.solicitante + ' registrou peças para recolha', ()=>{ showPage('roupas'); closeNotifDropdown(); });
+  }
+  renderNotifBell();
+}
+
+function criarNotificacaoStatus(pedido, novoStatus){
+  // Notificar o solicitante original quando o status mudar
+  const solicitanteUser = DB.usuarios.find(u=>u.id===pedido.userId);
+  if(!solicitanteUser) return;
+  const statusMsg = {
+    aprovado: '✅ Sua requisição foi aprovada por ' + currentUser.nome,
+    recusado: '❌ Sua requisição foi recusada por ' + currentUser.nome,
+    separando:'📦 Sua requisição está sendo separada pelo estoquista',
+    entregue: '🎉 Sua requisição foi entregue!',
+  };
+  const notif = {
+    id: uid(), ts: Date.now(), lida: false,
+    tipo: 'status', referenceId: pedido.id,
+    titulo: statusMsg[novoStatus] || 'Status atualizado: ' + novoStatus,
+    corpo: pedido.itens.length + ' item(s) — ' + pedido.setor,
+    targets: [solicitanteUser.role],
+    targetUserId: pedido.userId,
+    acoes: novoStatus==='aprovado'||novoStatus==='separando'||novoStatus==='entregue'
+      ? [{label:'👁 Ver pedido', fn:'verPedidoNotif', arg: pedido.id, style:''}]
+      : []
+  };
+  DB.notificacoes.unshift(notif);
+  save();
+  if(currentUser.id !== pedido.userId && currentUser.role !== solicitanteUser.role){
+    // will show on next login
+  }
+  renderNotifBell();
+}
+
+function criarNotificacaoRoupaPronta(roupa){
+  // Notificar camareira que roupas estão limpas
+  const camareiras = DB.usuarios.filter(u=>u.role==='camareira'&&u.ativo);
+  const TIPO_LABELS_LOCAL = {lencol:'Lençol',fronha:'Fronha',toalha_banho:'Toalha de banho',toalha_rosto:'Toalha de rosto',toalha_piscina:'Toalha de piscina',cobertor:'Cobertor',roupao:'Roupão',outro:'Outro'};
+  const notif = {
+    id: uid(), ts: Date.now(), lida: false,
+    tipo: 'roupa_pronta', referenceId: roupa.id,
+    titulo: '✅ Roupas limpas prontas — ' + roupa.pousada,
+    corpo: roupa.qtd + 'x ' + (TIPO_LABELS_LOCAL[roupa.tipo]||roupa.tipo) + ' lavadas e prontas para retirada!',
+    targets: ['camareira','governanta','gerente_op','gerente_admin'],
+    acoes: [{label:'👁 Ver roupas', fn:'verRoupasNotif', arg: roupa.id, style:'primary'}]
+  };
+  DB.notificacoes.unshift(notif);
+  save();
+  if(['camareira','governanta','gerente_op','gerente_admin'].includes(currentUser.role)){
+    showToast('✅', 'Roupas prontas!', roupa.pousada + ' — ' + roupa.qtd + ' peça(s) lavadas', ()=>{ showPage('roupas'); });
+  }
+  renderNotifBell();
+}
+
+function getMinhasNotifs(){
+  return DB.notificacoes.filter(n=>{
+    if(n.targetUserId) return n.targetUserId === currentUser.id;
+    return n.targets && n.targets.includes(currentUser.role);
+  });
+}
+
+function renderNotifBell(){
+  const minhas = getMinhasNotifs();
+  const naoLidas = minhas.filter(n=>!n.lida).length;
+  const badge = document.getElementById('notif-count');
+  if(!badge) return;
+  if(naoLidas>0){ badge.textContent=naoLidas>9?'9+':naoLidas; badge.style.display='flex'; }
+  else badge.style.display='none';
+  renderNotifList();
+}
+
+function renderNotifList(){
+  const minhas = getMinhasNotifs().slice(0,30);
+  const container = document.getElementById('notif-list');
+  if(!container) return;
+  if(!minhas.length){
+    container.innerHTML='<div class="notif-empty">🔕 Nenhuma notificação</div>';
+    return;
+  }
+  container.innerHTML = minhas.map(n=>{
+    const icons = {pedido:'📋',roupa:'👕',status:'🔄',roupa_pronta:'✅'};
+    const acoesHtml = (n.acoes||[]).map(a=>{
+      const style = a.style==='primary' ? 'background:var(--green);color:#fff;border-color:var(--green)' :
+                    a.style==='danger' ? 'background:var(--red-bg);color:var(--red);border-color:#F7C1C1' : '';
+      return `<button class="btn sm" style="${style}" onclick="execNotifAction('${a.fn}','${a.arg}','${n.id}')">${a.label}</button>`;
+    }).join('');
+    return `<div class="notif-item ${n.lida?'':'unread'}" onclick="marcarLida('${n.id}')">
+      <div class="notif-icon">${icons[n.tipo]||'🔔'}</div>
+      <div class="notif-body">
+        <div class="notif-title">${n.titulo}</div>
+        <div class="notif-sub">${n.corpo}</div>
+        <div class="notif-sub" style="margin-top:2px">${fmtDT(n.ts)}</div>
+        ${acoesHtml ? `<div class="notif-actions">${acoesHtml}</div>` : ''}
+      </div>
+      ${!n.lida ? '<div class="notif-unread-dot"></div>' : ''}
+    </div>`;
+  }).join('');
+}
+
+function execNotifAction(fn, arg, notifId){
+  marcarLida(notifId);
+  closeNotifDropdown();
+  switch(fn){
+    case 'aprovarDireto':   aprovarDireto(arg); break;
+    case 'recusarDireto':   recusarDireto(arg); break;
+    case 'verPedidoNotif':  verPedido(arg); break;
+    case 'autorizarRecolha': autorizarRecolha(arg); break;
+    case 'verRoupasNotif':  showPage('roupas'); break;
+  }
+}
+
+function aprovarDireto(pedidoId){
+  const p = DB.pedidos.find(x=>x.id===pedidoId); if(!p) return;
+  const role = ROLES[currentUser.role];
+  if(!role.canApprove){ showToast('🚫','Sem permissão','Você não pode aprovar requisições.'); return; }
+  p.status='aprovado';
+  criarNotificacaoStatus(p,'aprovado');
+  addHistorico('status','Pedido de '+p.solicitante+' aprovado por '+currentUser.nome, p.setor);
+  save(); renderAll();
+  showToast('✅','Requisição aprovada!',p.solicitante+' foi notificado(a).');
+}
+
+function recusarDireto(pedidoId){
+  const p = DB.pedidos.find(x=>x.id===pedidoId); if(!p) return;
+  const role = ROLES[currentUser.role];
+  if(!role.canApprove){ showToast('🚫','Sem permissão','Você não pode recusar requisições.'); return; }
+  p.status='recusado';
+  criarNotificacaoStatus(p,'recusado');
+  addHistorico('status','Pedido de '+p.solicitante+' recusado por '+currentUser.nome, p.setor);
+  save(); renderAll();
+  showToast('❌','Requisição recusada.',p.solicitante+' foi notificado(a).');
+}
+
+function autorizarRecolha(roupaId){
+  const r = DB.roupas.find(x=>x.id===roupaId); if(!r) return;
+  if(r.status==='aguardando') r.status='coletado';
+  addHistorico('roupa','Recolha autorizada por '+currentUser.nome+': '+r.pousada,'pousada');
+  save(); renderRoupas(); renderDashboard();
+  showToast('📦','Recolha autorizada!','Lavanderia notificada para coletar.');
+  // notif para lavanderia
+  const notif = {
+    id:uid(), ts:Date.now(), lida:false,
+    tipo:'roupa', referenceId:r.id,
+    titulo:'📦 Recolha autorizada — '+r.pousada,
+    corpo:currentUser.nome+' autorizou a recolha de '+r.qtd+' peça(s). Pode ir buscar!',
+    targets:['lavanderia','estoquista','gerente_op','gerente_admin'],
+    acoes:[{label:'👁 Ver roupas',fn:'verRoupasNotif',arg:r.id,style:'primary'}]
+  };
+  DB.notificacoes.unshift(notif);
+  save(); renderNotifBell();
+}
+
+function marcarLida(id){
+  const n=DB.notificacoes.find(x=>x.id===id); if(n) n.lida=true;
+  save(); renderNotifBell();
+}
+function marcarTodasLidas(){
+  getMinhasNotifs().forEach(n=>n.lida=true);
+  save(); renderNotifBell();
+}
+function toggleNotifDropdown(){
+  const dd=document.getElementById('notif-dropdown');
+  dd.classList.toggle('open');
+  if(dd.classList.contains('open')) renderNotifList();
+}
+function closeNotifDropdown(){
+  const dd=document.getElementById('notif-dropdown');
+  if(dd) dd.classList.remove('open');
+}
+document.addEventListener('click',e=>{
+  const bell=document.getElementById('notif-bell');
+  const dd=document.getElementById('notif-dropdown');
+  if(dd && bell && !bell.contains(e.target) && !dd.contains(e.target)){
+    dd.classList.remove('open');
+  }
+});
+
+// ===================== TOAST =====================
+function showToast(icon, title, msg, onClick){
+  const container=document.getElementById('toast-container');
+  if(!container) return;
+  const id='toast-'+uid();
+  const div=document.createElement('div');
+  div.className='toast'; div.id=id;
+  div.innerHTML=`<div class="toast-icon">${icon}</div>
+    <div class="toast-body" style="flex:1;cursor:${onClick?'pointer':'default'}" ${onClick?'onclick="('+onClick.toString()+')()"':''}>
+      <div class="toast-title">${title}</div>
+      <div class="toast-msg">${msg}</div>
+    </div>
+    <button class="toast-close" onclick="dismissToast('${id}')">✕</button>`;
+  if(onClick) div.querySelector('.toast-body').onclick = onClick;
+  container.appendChild(div);
+  setTimeout(()=>dismissToast(id), 5000);
+}
+function dismissToast(id){
+  const el=document.getElementById(id); if(!el) return;
+  el.classList.add('hide');
+  setTimeout(()=>el.remove(),250);
+}
+
+// ===================== UTILS =====================
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+
+// ===================== INIT =====================
+load();
+</script>
+</body>
+</html>
